@@ -485,97 +485,213 @@
   }
 
   // Real AI Query function
+  const chatHistory = [];
+
+  // Built-in Step-by-Step Math Equation Solver (Quadratic & Linear)
+  function trySolveMath(prompt) {
+    const p = prompt.toLowerCase().replace(/\s+/g, '').replace(/²/g, '^2').replace(/−/g, '-').replace(/,/g, '.');
+    // Match quadratic: ax^2+bx+c=0 (simple standard form)
+    const qm = p.match(/([+-]?\d*\.?\d*)x\^2([+-]\d*\.?\d*x)?([+-]\d+\.?\d*)?=0/);
+    if (qm) {
+      let aStr = qm[1];
+      let a = (aStr === '' || aStr === '+') ? 1 : (aStr === '-' ? -1 : parseFloat(aStr));
+      let b = 0;
+      if (qm[2]) {
+        let bStr = qm[2].replace('x', '');
+        b = (bStr === '+' || bStr === '') ? 1 : (bStr === '-' ? -1 : parseFloat(bStr));
+      }
+      let c = qm[3] ? parseFloat(qm[3]) : 0;
+      if (!isNaN(a) && a !== 0 && !isNaN(b) && !isNaN(c)) {
+        const D = b * b - 4 * a * c;
+        let sol = `🧮 **Решение квадратного уравнения:**\nКоэффициенты: a = ${a}, b = ${b}, c = ${c}.\n1) Дискриминант: D = b² − 4ac = (${b})² − 4·(${a})·(${c}) = **${D}**.\n`;
+        if (D > 0) {
+          const sq = Math.sqrt(D);
+          const x1 = Number(((-b + sq) / (2 * a)).toFixed(4));
+          const x2 = Number(((-b - sq) / (2 * a)).toFixed(4));
+          sol += `2) Так как D > 0, два корня:\nx₁ = (${-b} + √${D}) / ${2 * a} = **${x1}**\nx₂ = (${-b} − √${D}) / ${2 * a} = **${x2}**`;
+        } else if (D === 0) {
+          const x = Number((-b / (2 * a)).toFixed(4));
+          sol += `2) Так как D = 0, один корень: x = ${-b} / ${2 * a} = **${x}**`;
+        } else {
+          sol += `2) Так как D < 0, действительных корней нет.`;
+        }
+        return sol + `\n\n[Открыть раздел «Математика»](#math)`;
+      }
+    }
+
+    // Match simple linear: ax+b=c
+    const lm = p.match(/([+-]?\d*\.?\d*)x([+-]\d+\.?\d*)?=([+-]?\d+\.?\d*)$/);
+    if (lm && !p.includes('^')) {
+      let aStr = lm[1];
+      let a = (aStr === '' || aStr === '+') ? 1 : (aStr === '-' ? -1 : parseFloat(aStr));
+      let b = lm[2] ? parseFloat(lm[2]) : 0;
+      let c = parseFloat(lm[3]);
+      if (!isNaN(a) && a !== 0 && !isNaN(b) && !isNaN(c)) {
+        const rhs = c - b;
+        const x = Number((rhs / a).toFixed(4));
+        return `🧮 **Решение линейного уравнения:**\n1) Переносим числа вправо: ${a}x = ${c} − (${b}) = ${rhs}\n2) Делим на ${a}: x = ${rhs} / ${a} = **${x}**\n\n[Открыть раздел «Математика»](#math)`;
+      }
+    }
+
+    // Percentage: X% от Y
+    const pm = prompt.toLowerCase().match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:от|из)\s*(\d+(?:[.,]\d+)?)/);
+    if (pm) {
+      const pct = parseFloat(pm[1].replace(',', '.'));
+      const val = parseFloat(pm[2].replace(',', '.'));
+      const res = Number(((val * pct) / 100).toFixed(4));
+      return `🧮 **Расчёт процента:**\n${pct}% от ${val} = (${val} × ${pct}) / 100 = **${res}**\n\n[Открыть раздел «Математика»](#math)`;
+    }
+    return null;
+  }
+
+  // Search our 210+ OGE tasks database (OGE_TASKS_BY_NUMBER)
+  function searchLocalOGE(prompt) {
+    const db = window.OGE_TASKS_BY_NUMBER || {};
+    const p = prompt.toLowerCase();
+
+    const subjMap = [
+      { id: 'math', name: 'Математика', keys: ['матем', 'алгебр', 'геомет', 'пифагор', 'дискриминант', 'треугольн', 'парабол', 'прогресс', 'окружност', 'вероятност', 'уравнен', 'дроб'] },
+      { id: 'russian', name: 'Русский язык', keys: ['русск', 'сочинен', 'изложен', 'причаст', 'деепричаст', 'орфограф', 'пунктуац', 'запят', 'деревянн', 'нн', 'склонен', 'словосочет'] },
+      { id: 'social', name: 'Обществознание', keys: ['обществ', 'инфляц', 'налог', 'конституц', 'прав', 'полит', 'эконом', 'семья', 'мораль', 'безработ'] },
+      { id: 'informatics', name: 'Информатика', keys: ['информ', 'питон', 'python', 'кумир', 'робот', 'excel', 'граф', 'кодирован', 'систем', 'двоичн', 'алгоритм', 'логик'] },
+      { id: 'physics', name: 'Физика', keys: ['физик', 'ом', 'ньютон', 'архимед', 'паскал', 'теплот', 'ток', 'напряжен', 'сопротивлен', 'оптика', 'линз', 'лаборатор'] },
+      { id: 'chemistry', name: 'Химия', keys: ['хим', 'валентност', 'степень окисл', 'овр', 'осад', 'реакц', 'кислот', 'щёлоч', 'щелоч', 'менделеев', 'ионн', 'диссоциац'] },
+      { id: 'biology', name: 'Биология', keys: ['биолог', 'клетк', 'органоид', 'фотосинтез', 'сердц', 'кров', 'витамин', 'гриб', 'бактер', 'эколог', 'пищев'] },
+      { id: 'geography', name: 'География', keys: ['географ', 'азимут', 'атлас', 'циклон', 'антициклон', 'климатограм', 'часов', 'плотност', 'границ'] },
+      { id: 'history', name: 'История', keys: ['истор', 'смут', 'рюрик', 'петр', 'пётр', 'екатерин', 'иван', 'опричнин', 'крепостн', 'ледов', 'куликов', 'полтав'] },
+      { id: 'english', name: 'Английский язык', keys: ['английск', 'english', 'письм', 'аудирован', 'passive', 'устн', 'чтени', 'словообразован'] },
+      { id: 'literature', name: 'Литература', keys: ['литератур', 'онегин', 'капитанск', 'ревизор', 'мцыри', 'стих', 'лирическ'] }
+    ];
+
+    // Check if asking for a specific task number + subject (e.g. "15 задание математика")
+    const numMatch = p.match(/(\d{1,2})\s*(?:задан|номер|№)|(?:задан|номер|№)\s*(\d{1,2})/);
+    const askedNum = numMatch ? (numMatch[1] || numMatch[2]) : null;
+    let detectedSubj = null;
+    for (const s of subjMap) {
+      if (s.keys.some(k => p.includes(k))) {
+        detectedSubj = s;
+        break;
+      }
+    }
+
+    if (askedNum && detectedSubj && db[detectedSubj.id]) {
+      const task = db[detectedSubj.id].find(t => t.num === askedNum || t.num.startsWith(askedNum + '-'));
+      if (task) {
+        const cleanTheory = task.theory.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 320);
+        return `📘 **${detectedSubj.name} — ${task.title}** (${task.fipiSpec.score}):\n${cleanTheory}...\n\n[Открыть раздел «${detectedSubj.name}»](#${detectedSubj.id})`;
+      }
+    }
+
+    // General keyword search across all tasks
+    const words = p.replace(/[^а-яёa-z0-9\s]/gi, ' ').split(/\s+/).filter(w => w.length >= 4 && !['какой', 'какая', 'какие', 'почему', 'зачем', 'объясни', 'расскажи', 'такое', 'такой', 'можно', 'нужно', 'сделать', 'решить', 'задание', 'задания', 'подготов'].includes(w));
+    if (words.length > 0) {
+      let best = null;
+      let bestScore = 0;
+      let bestSubj = null;
+      for (const s of subjMap) {
+        const arr = db[s.id] || [];
+        for (const task of arr) {
+          const hay = (task.title + ' ' + task.shortTitle + ' ' + task.theory).toLowerCase();
+          let score = 0;
+          if (detectedSubj && detectedSubj.id === s.id) score += 2;
+          for (const w of words) {
+            if (task.title.toLowerCase().includes(w)) score += 3;
+            else if (hay.includes(w)) score += 1;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            best = task;
+            bestSubj = s;
+          }
+        }
+      }
+      if (best && bestScore >= 2) {
+        const cleanTheory = best.theory.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 340);
+        return `💡 **${best.title}** (${bestSubj.name}):\n${cleanTheory}...\n\n[Открыть раздел «${bestSubj.name}»](#${bestSubj.id})`;
+      }
+    }
+    return null;
+  }
+
   async function queryAI(prompt) {
-    // 1. Primary: Cloud Education Engine (Supabase in Frankfurt)
+    const p = prompt.trim().toLowerCase();
+
+    // 1. Instant conversational greetings (never send "привет" to Wikipedia!)
+    if (/^(привет|здарова|здравствуй|здравствуйте|хай|ку|добрый день|добрый вечер|доброе утро)[!.,\s]*$/i.test(p)) {
+      return 'Привет! 👋 Я твой ИИ-репетитор по ОГЭ на сайте «Выжимка ОГЭ». Могу решить уравнение (просто напиши его), объяснить любую тему, правило или подсказать нужное задание! О чём расскажем?';
+    }
+    if (/^(кто ты|что ты умеешь|помощь|help)[?!.\s]*$/i.test(p)) {
+      return 'Я школьный ИИ-помощник! Я умею:\n1) Решать уравнения (например: `реши x^2 - 5x + 6 = 0`);\n2) Объяснять правила, формулы и задания ОГЭ с ФИПИ;\n3) Мгновенно открывать нужный предмет: [Математика](#math), [Русский язык](#russian), [Физика](#physics), [Химия](#chemistry), [Информатика](#informatics), [Обществознание](#social).';
+    }
+    if (/^(спасибо|спс|благодарю|отлично|супер|круто)[!.,\s]*$/i.test(p)) {
+      return 'Всегда пожалуйста! 😊 Если ещё будут вопросы по ОГЭ или домашкам — пиши в любой момент!';
+    }
+
+    // 2. Direct link requests ("дай ссылку на ...")
+    if (p.includes('ссылк') || p.includes('открой') || p.includes('перейти') || p.includes('где найти')) {
+      if (p.includes('матем')) return 'Держи прямую ссылку на математику (все 25 заданий, формулы и ловушки): [Открыть раздел «Математика»](#math)';
+      if (p.includes('русск')) return 'Все правила, орфография, изложение и сочинение 13.3 здесь: [Открыть раздел «Русский язык»](#russian)';
+      if (p.includes('физик')) return 'Законы, формулы и разбор лабораторных работ №17: [Открыть раздел «Физика»](#physics)';
+      if (p.includes('хим')) return 'Таблица реакций, осадков, ОВР и эксперимента: [Открыть раздел «Химия»](#chemistry)';
+      if (p.includes('обществ')) return 'Все 5 сфер, финграмотность и клише для задания №12: [Открыть раздел «Обществознание»](#social)';
+      if (p.includes('информ')) return 'Графы, логика, Python, КуМир и таблицы Excel/ODS: [Открыть раздел «Информатика»](#informatics)';
+      if (p.includes('биолог')) return 'Вся биология с 1 по 26 задание: [Открыть раздел «Биология»](#biology)';
+      if (p.includes('географ')) return 'Атласы, азимуты, топокарта и климат: [Открыть раздел «География»](#geography)';
+      if (p.includes('истор')) return 'Все даты с IX века до 1914 года и карты: [Открыть раздел «История»](#history)';
+      if (p.includes('англ')) return 'Аудирование, грамматика, письмо №35 и устная часть: [Открыть раздел «Английский язык»](#english)';
+      if (p.includes('литератур')) return 'Анализ фрагментов, лирики и сочинение №5: [Открыть раздел «Литература»](#literature)';
+      if (p.includes('тест') || p.includes('тренаж')) return 'Интерактивные тесты с моментальной проверкой: [Открыть тесты](#quiz)';
+      if (p.includes('калькулятор') || p.includes('балл')) return 'Калькулятор перевода первичных баллов ОГЭ в оценку: [Открыть калькулятор](#calculator)';
+    }
+
+    // 3. Built-in Math Equation / Percentage Solver
+    const mathAns = trySolveMath(prompt);
+    if (mathAns) return mathAns;
+
+    // 4. Try Cloud LLM via Supabase (with conversation history)
     try {
       const sRes = await fetch('https://rkzzfszozgleeujkxzlb.supabase.co/functions/v1/telegram-bot?ai_ask=1', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt })
+        body: JSON.stringify({ prompt: prompt, history: chatHistory })
       });
       if (sRes.ok) {
         const sData = await sRes.json();
-        if (sData && sData.ok && sData.answer) {
+        if (sData && sData.ok && sData.answer && sData.answer.trim().length > 8) {
+          chatHistory.push({ role: 'user', content: prompt });
+          chatHistory.push({ role: 'assistant', content: sData.answer });
           return sData.answer;
         }
       }
     } catch (e) {
-      console.warn('Supabase AI endpoint error, trying browser Wikipedia engine:', e);
+      console.warn('Cloud AI unavailable, using local OGE brain:', e);
     }
 
-    // 2. Backup: Wikipedia Knowledge Engine directly in Browser
+    // 5. Smart Local OGE Database Search (210+ tasks across all 11 subjects!)
+    const localAns = searchLocalOGE(prompt);
+    if (localAns) return localAns;
+
+    // 6. Browser Wikipedia fallback (only for meaningful terms)
     try {
-      const clean = prompt.replace(/(что такое|кто такой|кто такая|как решить|как решать|объясни|расскажи о|расскажи про|формула|правило|теорема|закон|дай ссылку на|ссылка на)/gi, '').trim();
-      if (clean.length >= 2) {
+      const clean = prompt.replace(/(что такое|кто такой|кто такая|как решить|как решать|объясни|расскажи о|расскажи про|формула|правило|теорема|закон|почему)/gi, '').trim();
+      if (clean.length >= 3) {
         const searchUrl = `https://ru.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=1&namespace=0&format=json&origin=*`;
         const sRes = await fetch(searchUrl);
         const sData = await sRes.json();
         if (Array.isArray(sData) && sData.length > 1 && sData[1].length > 0) {
-          const pageTitle = sData[1][0];
-          const sumUrl = `https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
+          const sumUrl = `https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sData[1][0])}`;
           const sumRes = await fetch(sumUrl);
           const sumData = await sumRes.json();
           if (sumData && sumData.extract) {
-            let extract = sumData.extract;
-            const sentences = extract.split(/(?<=[.!?])\s+/);
-            if (sentences.length > 3) extract = sentences.slice(0, 3).join(' ');
-
-            let link = '\n\n[Перейти к материалам](#quiz)';
-            const combo = (prompt + ' ' + pageTitle + ' ' + extract).toLowerCase();
-            if (combo.match(/(матем|алгебр|геомет|уравнен|дискриминант|пифагор|синус|косинус|дробь|треугольн|квадрат|число)/)) {
-              link = '\n\n[Открыть раздел «Математика»](#math)';
-            } else if (combo.match(/(русск|орфограф|пунктуац|запят|причаст|деепричаст|сочинен|изложен|падеж|глагол)/)) {
-              link = '\n\n[Открыть раздел «Русский язык»](#russian)';
-            } else if (combo.match(/(физик|ом|ньютон|паскал|джоул|напряжен|ток|скорост|ускорен|сил|масс|энерги)/)) {
-              link = '\n\n[Открыть раздел «Физика»](#physics)';
-            } else if (combo.match(/(обществ|государств|прав|закон|конституц|экономик|политик|инфляц|бюджет)/)) {
-              link = '\n\n[Открыть раздел «Обществознание»](#social)';
-            } else if (combo.match(/(истор|войн|битв|цар|век|русь|революц|ленин|сталин|петр|княз)/)) {
-              link = '\n\n[Открыть раздел «История»](#history)';
-            } else if (combo.match(/(информ|байт|бит|паскал|питон|алгоритм|excel|граф|код)/)) {
-              link = '\n\n[Открыть раздел «Информатика»](#informatics)';
-            } else if (combo.match(/(хим|реакц|веществ|кислот|оксид|валентност|менделеев|молекул)/)) {
-              link = '\n\n[Открыть раздел «Химия»](#chemistry)';
-            }
-            return `💡 **${sumData.title}:**\n${extract}${link}`;
+            const sentences = sumData.extract.split(/(?<=[.!?])\s+/);
+            const extract = sentences.slice(0, 3).join(' ');
+            return `💡 **${sumData.title}:**\n${extract}`;
           }
         }
       }
-    } catch (e) {
-      console.warn('Wiki browser search error:', e);
-    }
+    } catch (_) {}
 
-    // 3. Fallback smart subject rules
-    const p = prompt.toLowerCase();
-    if (p.includes('матем') || p.includes('алгебр') || p.includes('геомет')) {
-      return 'В математике на ОГЭ главное — набрать не менее 2 баллов по геометрии! Все формулы и алгоритмы собраны у нас: [Открыть раздел «Математика»](#math)';
-    }
-    if (p.includes('русск') || p.includes('сочинен') || p.includes('изложен')) {
-      return 'Для успешной сдачи русского языка важно помнить правила орфографии и структуру сочинения 13.3. Переходи в раздел: [Открыть раздел «Русский язык»](#russian)';
-    }
-    if (p.includes('обществ')) {
-      return 'По обществознанию нужно знать пять сфер: экономика, политика, право, общество и духовная сфера. Все конспекты тут: [Открыть раздел «Обществознание»](#social)';
-    }
-    if (p.includes('информ')) {
-      return 'В информатике важно тренировать задания на графы, кодирование и электронные таблицы. Полная выжимка: [Открыть раздел «Информатика»](#informatics)';
-    }
-    if (p.includes('физик')) {
-      return 'Физика требует знания основных формул кинематики, динамики и законов Ньютона. Все шпаргалки здесь: [Открыть раздел «Физика»](#physics)';
-    }
-    if (p.includes('истор')) {
-      return 'В истории учи хронологию по векам и сопоставление событий с правителями. Все даты: [Открыть раздел «История»](#history)';
-    }
-    if (p.includes('хим')) {
-      return 'В химии важно знать таблицу Менделеева, типы реакций и формулы солей и кислот. Разбор тем: [Открыть раздел «Химия»](#chemistry)';
-    }
-    if (p.includes('тест') || p.includes('тренаж')) {
-      return 'Интерактивные мини-тесты с моментальной проверкой ответов: [Открыть тесты](#quiz)';
-    }
-    if (p.includes('калькулятор') || p.includes('балл')) {
-      return 'Калькулятор баллов ОГЭ: [Открыть калькулятор](#calculator)';
-    }
-
-    return 'Я твой виртуальный репетитор по ОГЭ! Задай мне любой вопрос по школьной программе, и я помогу разобраться. Выбирай предмет: [Математика](#math), [Русский язык](#russian), [Физика](#physics), [Обществознание](#social), [История](#history), [Информатика](#informatics), [Химия](#chemistry) или [Тесты](#quiz).';
+    return 'Я тебя понял, но лучше уточни предмет или номер задания! Например: «реши x^2 - 5x + 6 = 0», «объясни 15 задание по математике» или «как писать сочинение 13.3». Выбирай раздел: [Математика](#math), [Русский язык](#russian), [Физика](#physics), [Химия](#chemistry), [Обществознание](#social), [Информатика](#informatics).';
   }
 
   async function sendMessage() {
