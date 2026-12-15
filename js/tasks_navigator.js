@@ -152,7 +152,7 @@
         this.currentSubject = subjectId;
         this.taskList = list;
         this.currentTaskIndex = idx;
-        this.activeTab = 'theory';
+        this.activeTab = 'algorithm';
         this.renderModal();
         this.showModal();
       };
@@ -181,7 +181,7 @@
         <div class="tasks-nav-header">
           <div>
             <h3 class="tasks-nav-title">🎯 Навигатор по номерам заданий ОГЭ (${subjTitle})</h3>
-            <div class="tasks-nav-subtitle">Нажми на любой номер задания — откроется полная теория, алгоритм решения, примеры ФИПИ и ловушки</div>
+            <div class="tasks-nav-subtitle">Выбери номер, чтобы увидеть условие, три шага решения, ответ и самопроверку. Теория и другие примеры — на соседних вкладках.</div>
           </div>
           <div class="tasks-nav-legend">
             <span class="tasks-legend-item"><span class="tasks-legend-dot part1"></span> Часть 1</span>

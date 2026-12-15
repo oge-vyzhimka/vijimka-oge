@@ -7032,3 +7032,14 @@ button {
   transform: translateX(3px);
 }
 
+
+/* Пошаговые разборы в окне задания */
+.task-prose .worked-solution { overflow-wrap: anywhere; margin-bottom: 1.25rem; }
+.worked-solution .task-step-desc { min-width: 0; }
+.worked-solution .task-answer-box { margin-bottom: 1rem; max-width: 100%; }
+.task-prose details:has(.worked-solution) > summary { color: var(--accent-blue); font-weight: 700; margin-bottom: 1rem; }
+[data-theme="light"] .worked-solution .task-answer-box { color: #166534; }
+[data-theme="light"] .worked-solution .task-step-num { color: #075985; }
+@media (max-width: 540px) {
+  .worked-solution .task-step-item { flex-direction: column; align-items: flex-start; gap: .45rem; padding: .8rem; }
+}

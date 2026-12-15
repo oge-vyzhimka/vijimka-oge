@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   
   <!-- Основные стили -->
-  <link rel="stylesheet" href="css/styles.css?v=20260930-v11">
+  <link rel="stylesheet" href="css/styles.css?v=20261215-1">
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -183,7 +183,7 @@
       <div class="status-left">
         <div class="last-update-indicator" id="last-update-badge" title="Последнее обновление материалов и базы заданий">
           <span class="update-pulse-dot"></span>
-          <span class="update-label">01.12.2026 обновлено</span>
+          <span class="update-label">15.12.2026 · Разборы по шагам</span>
         </div>
         <span class="status-sep">•</span>
         <div class="status-countdown" title="Обратный отсчет до начала экзаменов ОГЭ">
@@ -571,21 +571,6 @@
           Создано в рамках индивидуального итогового проекта ученика 9 класса МКОУ Чикской СОШ № 6.
         </div>
       </div>
-
-      <!-- Фирменный блок автора проекта -->
-      <div class="creator-card">
-        <div class="creator-avatar">👨‍💻</div>
-        <div class="creator-details">
-          <div class="creator-role">Создатель проекта:</div>
-          <div class="creator-name">Алексей Игонин</div>
-        </div>
-        <a href="https://t.me/nezovsky" target="_blank" rel="noopener noreferrer" class="telegram-link-btn" title="Написать создателю в Telegram">
-          <svg class="tg-icon" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-          </svg>
-          <span>@nezovsky</span>
-        </a>
-      </div>
     </div>
   </footer>
 
@@ -697,8 +682,8 @@
 
       <div class="task-modal-nav-tabs">
         <button class="task-nav-tab active" data-tab="theory" onclick="TaskDetails.switchTab('theory')">💡 Полная теория и формулы</button>
-        <button class="task-nav-tab" data-tab="algorithm" onclick="TaskDetails.switchTab('algorithm')">⚙️ Алгоритм решения</button>
-        <button class="task-nav-tab" data-tab="examples" onclick="TaskDetails.switchTab('examples')">📝 Примеры ФИПИ & Решу ОГЭ</button>
+        <button class="task-nav-tab" data-tab="algorithm" onclick="TaskDetails.switchTab('algorithm')">⚙️ Решение по шагам</button>
+        <button class="task-nav-tab" data-tab="examples" onclick="TaskDetails.switchTab('examples')">📝 Примеры с решениями</button>
         <button class="task-nav-tab" data-tab="traps" onclick="TaskDetails.switchTab('traps')">⚠️ Ловушки и ошибки</button>
       </div>
 
@@ -727,18 +712,19 @@
   <script src="js/data/kims.js?v=20260930-v3"></script>
   <script src="js/data/quizzes.js?v=20260930-v3"></script>
   <script src="js/data/oge_topics.js?v=20260930-v3"></script>
-  <script src="js/task_details.js?v=20260930-v3"></script>
+  <script src="js/task_details.js?v=20261215-1"></script>
   <script src="js/calculator.js?v=20260930-v3"></script>
   <script src="js/auth.js?v=20260930-v3"></script>
   <script src="js/mistakes.js?v=20260930-v3"></script>
   <script src="js/gamification.js?v=20260930-v3"></script>
   <script src="js/quiz.js?v=20260930-v3"></script>
   <script src="js/libraries.js?v=20260930-v3"></script>
-  <script src="js/app.js?v=20261116-v5"></script>
+  <script src="js/app.js?v=20261215-2"></script>
   <script src="js/data/tasks/math_ru_soc.js?v=20261201-v2"></script>
   <script src="js/data/tasks/inf_phys_chem.js?v=20261201-v2"></script>
   <script src="js/data/tasks/bio_geo_hist_eng_lit.js?v=20261201-v2"></script>
-  <script src="js/tasks_navigator.js?v=20261201-v2"></script>
+  <script src="js/data/solutions.js?v=20261215-2"></script>
+  <script src="js/tasks_navigator.js?v=20261215-2"></script>
   <script src="js/ai_tutor.js?v=20261201-v7"></script>
 </body>
 </html>
